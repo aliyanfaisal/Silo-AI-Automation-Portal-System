@@ -2,7 +2,7 @@
 
 # AI Silo Content Platform for WordPress Portals
 
-**A case study: how I built one dashboard that researches, writes and publishes content for a whole network of WordPress websites.**
+**One dashboard that researches, writes and publishes content for a whole network of WordPress websites.**
 
 ![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php&logoColor=white)
@@ -21,7 +21,7 @@
 
 ---
 
-> This repository is a showcase of my work. It explains the problem, my approach, what I built and what I integrated. The source code is private because it belongs to the client.
+> AI-written, source-backed content, produced in topic groups and published to many WordPress sites from one place. This repository describes the system: the problem it solves, how it works and what it connects to. The source code is private.
 
 ## The problem
 
