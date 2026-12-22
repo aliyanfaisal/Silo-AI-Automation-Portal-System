@@ -21,64 +21,93 @@
 
 ---
 
-> AI-written, source-backed content, produced in topic groups and published to many WordPress sites from one place. This repository describes the system: the problem it solves, how it works and what it connects to. The source code is private.
+> AI-written, source-backed content, produced in topic groups and published to many WordPress sites from one place. This repository describes the system and how it works. The source code is private.
 
-## The problem
+## Overview
 
-A publisher runs many niche websites. Each one needs hundreds of well-researched articles, grouped by topic so search engines see the site as an authority. Writing them by hand is slow. Managing every WordPress site on its own makes cost, quality and consistency hard to control.
+Publishers with many niche websites need hundreds of well-researched articles per site, organized by topic and kept consistent. This platform automates the whole chain from a content plan to a published page, across any number of WordPress portals.
 
-The brief was to automate the full chain, from a content plan to a published page, across 5 sites first and 20 or more later, with up to 1,000 topic groups per site.
-
-## My approach
-
-I treated it as a production system, not a script that calls an AI.
-
-1. **One brain, simple portals.** All content, settings and history live in one dashboard. Each website only runs a small plugin. A new portal needs no code change.
-2. **Settings, not code.** Providers, models, prompts, limits and retries are changed in the dashboard. The next run picks them up.
-3. **Log every AI call.** Provider, model, prompt version, tokens and cost are recorded for each call, so cost is never a surprise.
-4. **Fail safely.** Jobs can be repeated without duplicates. Failed calls retry, then use a backup model.
-5. **Make facts traceable.** Research sources are stored with each statement, and numbers without a source are flagged.
-6. **Plain HTML for search engines.** Every page is served as full server-side HTML.
-7. **Build in milestones.** Foundation first, then the AI pipeline, each one tested before the next.
-
-## What I built
-
-| Part | What it is |
+| | |
 |---|---|
-| **Dashboard** | A Laravel 12 admin app: users and roles, projects, websites, silo import, prompts, AI settings, jobs, costs and pages |
-| **AI pipeline** | A queue-driven process that researches, outlines, drafts and writes SEO fields for each page |
-| **WordPress connector** | A lightweight plugin that receives signed requests, stores pages in its own table and serves them as HTML |
-| **Research layer** | Shared silo research with stored sources and a figure check |
-| **Reliability layer** | Rate limits, retries, backup models, timeouts and a completeness check |
-| **Access control** | Roles for admins, site managers and authors, limited to one site or all sites |
+| **Input** | A content plan (a "silo"): one pillar page, one whitepaper and 29 topic pages |
+| **Process** | Research, outline, draft and SEO fields for every page, run by AI in the background |
+| **Output** | Reviewed pages served as full HTML on the right WordPress site |
+| **Scale** | 5 portals to start, built for 20 or more and up to 1,000 silos per portal |
 
-## What I integrated
+## Core capabilities
 
-| Integration | Used for |
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### Silo import
+Upload a file or read a feed URL. Every field is validated, errors are listed per silo and bad silos are skipped.
+
+</td>
+<td width="33%" valign="top">
+
+### AI content pipeline
+Four chained steps per page. Separate prompts and models for pillar pages, whitepapers and topic pages.
+
+</td>
+<td width="33%" valign="top">
+
+### Source-backed research
+Shared research per silo. Every source is stored with its URL, publisher, date and supported statement.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Multi-provider AI
+OpenAI, Anthropic, Gemini, Perplexity and You.com. A model and a backup model per step, changed in settings.
+
+</td>
+<td valign="top">
+
+### Cost tracking
+Every call logged with provider, model, prompt version, tokens, searches and cost, with an editable price table.
+
+</td>
+<td valign="top">
+
+### WordPress publishing
+A lightweight connector serves each page as server-side HTML. Pause and stop never take live pages offline.
+
+</td>
+</tr>
+</table>
+
+## Engineering highlights
+
+| Area | How it is handled |
 |---|---|
-| **OpenAI** | Writing and planning steps |
-| **Anthropic** | Writing, plus web search as a research source and fallback |
+| **Reliability** | Failed calls retry, then switch to a backup model. Cut-off answers retry with a higher limit. Failed steps re-run on their own after a delay. |
+| **No duplicate work** | Jobs are unique per page and step. Finished steps are skipped, so restarts and double clicks cost nothing. |
+| **Cost control** | Shared silo research, smaller prompts for topic pages, search limits per page and per-call cost logs. |
+| **Content quality** | A completeness check on steps, word share and SEO fields before a silo counts as complete. Figures without a source are flagged. |
+| **Rate limits** | Per-provider request and token limits are respected by the queue, in one place. |
+| **Scalability** | Adding a portal needs no code change. Pages live in a dedicated table with one indexed lookup per page, plus a render cache. |
+| **Security** | HMAC-signed requests with a 5-minute window, one revocable key per site, encrypted provider keys. |
+| **Access control** | Admin, site manager and author roles, limited to one site or all sites, plus custom roles. |
+| **Configurability** | Models, prompts, limits, retries and research mode change in the dashboard. No release is needed. |
+| **Testing** | Pest and PHPUnit suites with fake AI providers. A full 31-page run is tested, including a forced failure and fallback. |
+
+See [Key decisions](docs/decisions.md) for the reasoning behind these choices.
+
+## Integrations
+
+| Integration | Role |
+|---|---|
+| **OpenAI** | Planning and writing steps |
+| **Anthropic** | Writing, plus web search as research source and fallback |
 | **Gemini** | Alternative model provider |
 | **Perplexity Search API** | Main source for shared research |
 | **You.com Research API** | Research source with several depth tiers |
-| **WordPress REST API** | Two-way link between dashboard and portals, with HMAC-signed requests |
-| **PostgreSQL** | Data, with partial indexes that enforce rules such as one active prompt per step |
+| **WordPress REST API** | Signed two-way link between dashboard and portals |
+| **PostgreSQL** | Data store with partial indexes that enforce rules such as one active prompt per step |
 | **Redis and Horizon** | Queue, job locks and a live view of workers |
-
-## Problems I solved
-
-| Problem | What I did |
-|---|---|
-| Research on every page made a silo expensive | Added shared silo research: one or two runs per silo, reused by all pages. Topic pages get only their own section's notes. |
-| Some AI answers came back empty or cut off | Detected them, retried with a higher output limit, then fell back to a second model |
-| Failed steps needed manual restarts | Failed steps now re-run by themselves after a delay, with a limit |
-| A silo could look done with short or empty pages | Added a completeness check on steps, word share and SEO fields before a silo is marked complete |
-| Double clicks or restarts could repeat work | Made jobs unique per page and step, and skipped finished steps |
-| AI could state numbers it never found | Stored sources per statement and flagged figures that appear in no source |
-| Large portals slow WordPress down | Stored pages in a separate table with one indexed lookup per page, and cached the HTML |
-| A stopped connector must not hurt live sites | Pause and stop keep published pages online |
-
-More on the reasoning in [Key decisions](docs/decisions.md).
 
 ## Documentation
 
@@ -150,7 +179,7 @@ Built for **Intervertrieb**, a German publisher of insurance and finance portals
 | **Language** | German first, with other EU languages in mind |
 | **Starting point** | 5 pilot portals, designed to grow to 20 or more |
 | **Scale target** | Up to 1,000 silos per portal |
-| **My role** | Architecture, dashboard, AI pipeline, research layer, WordPress connector, tests and documentation |
+| **Delivered** | Architecture, dashboard, AI pipeline, research layer, WordPress connector, tests and documentation |
 
 ## Author
 
